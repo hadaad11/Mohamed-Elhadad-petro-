@@ -1,0 +1,123 @@
+{
+ "app": "petrol",
+ "v": 2,
+ "exported": "2026-12-01T10:42:49.152Z",
+ "cars": [
+  {
+   "id": "cmx3ed91g",
+   "name": "Hyundai Elntra MD",
+   "price": 22.25,
+   "order": 1,
+   "good": 9,
+   "bad": 12,
+   "u": 1796119675599,
+   "prefs": {
+    "g:زيت|oil": {
+     "km": 10000,
+     "mo": 6
+    },
+    "g:كاوتش|إطار|tire|tyre": {
+     "km": 40000,
+     "mo": 60
+    }
+   },
+   "odoR": {
+    "odo": 203470,
+    "date": "2026-11-30"
+   },
+   "maint": [
+    {
+     "id": "mmx3egida",
+     "name": "زيت وفلتر",
+     "every": 10000,
+     "last": 200800,
+     "months": 6,
+     "lastDate": "2026-11-30"
+    },
+    {
+     "id": "mmx3o87x9",
+     "name": "كاوتش",
+     "every": 40000,
+     "last": 203574,
+     "months": 60,
+     "lastDate": "2026-11-30"
+    }
+   ]
+  }
+ ],
+ "fills": [
+  {
+   "id": "fmx4j36pi",
+   "car": "cmx3ed91g",
+   "date": "2026-12-01",
+   "odo": 203580,
+   "money": 470,
+   "price": 22.25,
+   "full": true,
+   "u": 1796119353270
+  }
+ ],
+ "services": [
+  {
+   "id": "vmx3egidaelq",
+   "car": "cmx3ed91g",
+   "date": "2026-11-30",
+   "odo": 200800,
+   "name": "زيت وفلتر",
+   "parts": 3500,
+   "labor": 350,
+   "notes": "Rozzil",
+   "kind": "",
+   "lifeKm": 100000,
+   "lifeMo": 0,
+   "u": 1796051110654
+  },
+  {
+   "id": "vmx3eo9nyzea",
+   "car": "cmx3ed91g",
+   "date": "2026-06-28",
+   "odo": 0,
+   "name": "عفشه",
+   "parts": 9132,
+   "labor": 1000,
+   "notes": "جلب مقصات \nتيش ميزان\nبطحات\n٢ مساعدين امامي KYP\nقاعده ماتور سفلية\nشداد فتيس",
+   "kind": "mt",
+   "lifeKm": 0,
+   "lifeMo": 0,
+   "u": 1796051472622
+  },
+  {
+   "id": "vmx3ery7vx89",
+   "car": "cmx3ed91g",
+   "date": "2026-11-16",
+   "odo": 0,
+   "name": "عفشة",
+   "parts": 0,
+   "labor": 0,
+   "notes": "بوش ٢ملم\nخرط طنابير \nالشمعدان\nتغير جلب كامله\nصليبه دريكسيون\nيايات خلفيه",
+   "kind": "",
+   "lifeKm": 0,
+   "lifeMo": 0,
+   "u": 1796051644411
+  },
+  {
+   "id": "vmx3o87x8oas",
+   "car": "cmx3ed91g",
+   "date": "2026-11-30",
+   "odo": 203574,
+   "name": "كاوتش",
+   "parts": 9870,
+   "labor": 200,
+   "notes": "2 امامي",
+   "kind": "",
+   "lifeKm": 40000,
+   "lifeMo": 0,
+   "u": 1796067520028
+  }
+ ],
+ "todos": [],
+ "seeded": [
+  "todos-aveo",
+  "todos-astra"
+ ]
+}

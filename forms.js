@@ -332,6 +332,11 @@ window.addEventListener('online', () => queueSync(500));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) queueSync(500) });
 
 applyTheme();
+const firstRun = !localStorage.getItem(KEY);
 load();
 render();
 queueSync(800);
+if (firstRun) fetch('seed.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || localStorage.getItem(KEY)) return;
+  mergeIn(d); save(); render(); toast('رجّعنا بياناتك القديمة');
+}).catch(() => {});
