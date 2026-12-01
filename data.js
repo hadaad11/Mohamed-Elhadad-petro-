@@ -1,5 +1,10 @@
 'use strict';
 const KEY = 'petrol.v1', TKEY = 'petrol.token', SFILE = 'petrol-data.json', DAY = 864e5;
+const LANG = localStorage.getItem('lang') === 'en' ? 'en' : 'ar', EN = LANG === 'en';
+const T = (ar, en) => EN ? en : ar;
+document.documentElement.lang = LANG;
+document.documentElement.dir = EN ? 'ltr' : 'rtl';
+document.title = T('دفتر البنزين', 'Fuel Log');
 
 let cars = [], fills = [], services = [], todos = [];
 let meta = { seeded: [], dels: {}, lastBackup: null, snooze: null, sync: null };
@@ -34,7 +39,7 @@ function store() {
   try {
     localStorage.setItem(KEY, JSON.stringify({ v: 2, cars, fills, services, todos, ...meta }));
     return true;
-  } catch (_) { toast('مفيش مساحة كفاية على الموبايل'); return false }
+  } catch (_) { toast(T('مفيش مساحة كفاية على الموبايل', 'Not enough storage on this device')); return false }
 }
 
 function save() {
@@ -84,8 +89,8 @@ function currentOdo(c = car()) {
 }
 
 const PERIODS = [
-  { k: 'm1', t: 'الشهر ده' }, { k: 'm3', t: '3 شهور' }, { k: 'm6', t: '6 شهور' },
-  { k: 'y', t: 'السنة دي' }, { k: 'all', t: 'كل الفترة' },
+  { k: 'm1', t: T('الشهر ده', 'This month') }, { k: 'm3', t: T('3 شهور', '3 months') }, { k: 'm6', t: T('6 شهور', '6 months') },
+  { k: 'y', t: T('السنة دي', 'This year') }, { k: 'all', t: T('كل الفترة', 'All time') },
 ];
 let period = localStorage.getItem('period') || 'all';
 if (!PERIODS.some(p => p.k === period)) period = 'all';
@@ -176,17 +181,17 @@ function exportBackup() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   meta.lastBackup = Date.now(); store();
-  toast('اتحفظت النسخة الاحتياطية');
+  toast(T('اتحفظت النسخة الاحتياطية', 'Backup saved'));
 }
 
 async function importBackup(file) {
   try {
     const d = JSON.parse(await file.text());
     if (!Array.isArray(d.cars) || !Array.isArray(d.fills)) throw 0;
-    if ((cars.length || fills.length) && !confirm('النسخة دي هتتدمج مع بياناتك الحالية. تكمل؟')) return;
+    if ((cars.length || fills.length) && !confirm(T('النسخة دي هتتدمج مع بياناتك الحالية. تكمل؟', 'This backup will be merged with your current data. Continue?'))) return;
     mergeIn(d); save(); render();
-    toast('رجّعنا البيانات');
-  } catch (_) { toast('الملف ده مش نسخة احتياطية صالحة') }
+    toast(T('رجّعنا البيانات', 'Data restored'));
+  } catch (_) { toast(T('الملف ده مش نسخة احتياطية صالحة', 'This file is not a valid backup')) }
 }
 
 function mergeIn(r) {
@@ -221,7 +226,7 @@ function queueSync(ms) { if (!syncOn()) return; clearTimeout(syncTimer); syncTim
 
 async function sync() {
   if (!syncOn() || syncBusy) return;
-  if (!navigator.onLine) { syncErr = 'مفيش نت'; return }
+  if (!navigator.onLine) { syncErr = T('مفيش نت', 'Offline'); return }
   syncBusy = true; let retry = 0;
   try {
     const r = await ghApi('/contents/' + SFILE);
@@ -242,7 +247,7 @@ async function sync() {
     meta.sync.last = Date.now(); syncErr = ''; store();
     if (changed) render();
   } catch (e) {
-    syncErr = e === 401 ? 'التوكن مش شغال' : e === 404 ? 'الريبو مش موجود' : e === 'conflict' ? '' : 'المزامنة فشلت';
+    syncErr = e === 401 ? T('التوكن مش شغال', 'Token rejected') : e === 404 ? T('الريبو مش موجود', 'Repo not found') : e === 'conflict' ? '' : T('المزامنة فشلت', 'Sync failed');
     if (!retry) retry = 60000;
   } finally {
     syncBusy = false;
@@ -254,8 +259,9 @@ async function sync() {
 /* ---------- formatting ---------- */
 const nf = (n, d = 0) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = n => nf(n, n != null && Math.abs(n) < 100 && n % 1 ? 2 : 0);
-const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-const DAYS = ['الحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const MONTHS = EN ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  : ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const DAYS = EN ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['الحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 const fmtDate = s => { const d = new Date(s + 'T00:00'); return `${d.getDate()} ${MONTHS[d.getMonth()]}` };
 const fmtMonth = key => { const [y, m] = key.split('-'); return `${MONTHS[m - 1]} ${y}` };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
