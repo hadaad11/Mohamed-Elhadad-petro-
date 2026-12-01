@@ -1,0 +1,347 @@
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const ICON = {
+  fuel: '<svg viewBox="0 0 24 24"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17M3 22h12M6 8h6M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>',
+  svc: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
+  odo: '<svg viewBox="0 0 24 24"><path d="M12 14l4-4M3.3 17a10 10 0 1 1 17.4 0"/></svg>',
+  todo: '<svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>',
+  car: '<svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11m-14 0h14m-14 0v6m14-6v6M5 17h14M5 17v2m14-2v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg>',
+};
+const RATE_T = { good: 'كويس', warn: 'متوسط', bad: 'عالي' };
+const LOGOS = [
+  { re: /hyundai|هيوندا/i, svg: '<svg class="logo" viewBox="0 0 60 34" aria-label="Hyundai"><ellipse cx="30" cy="17" rx="27" ry="14.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path fill="currentColor" stroke="none" d="M16.5 25.6L21.2 8.4h3.5l-4.7 17.2zM35.6 25.6l4.7-17.2h3.5l-4.7 17.2zM21.6 18l17.8-3.9-.7 2.7-17.8 3.9z"/></svg>' },
+];
+const carLogo = c => (c && (LOGOS.find(l => l.re.test(c.name)) || {}).svg) || ICON.car;
+
+let tab = localStorage.getItem('tab') || 'home';
+let chartSel = null, logFilter = 'all';
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2400);
+}
+
+/* ---------- sheet ---------- */
+function openSheet(html, onMount) {
+  $('#sheetBody').innerHTML = html;
+  $('#sheet').classList.add('on'); $('#scrim').classList.add('on');
+  $('#sheet').scrollTop = 0;
+  onMount && onMount($('#sheetBody'));
+}
+function closeSheet() {
+  $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); $('#fab').classList.remove('open');
+}
+$('#scrim').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet() });
+
+/* ---------- shell ---------- */
+function setTab(t) { tab = t; ls('tab', t); chartSel = null; render(); window.scrollTo(0, 0) }
+$('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab) };
+
+function render() {
+  const c = car();
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#carName').textContent = c ? c.name : 'دفتر البنزين';
+  $('#carIco').innerHTML = carLogo(c);
+  const d = new Date();
+  $('#carOdo').innerHTML = c ? `<span class="num">${nf(currentOdo(c))}</span> كم · ${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const due = reminders().filter(r => r.st !== 'good').length;
+  const bd = $('#maintBadge'); bd.hidden = !due; bd.textContent = due;
+  $('#tabs').style.display = $('#fab').style.display = c ? '' : 'none';
+  const app = $('#app');
+  if (!c) { app.innerHTML = viewWelcome(); return }
+  app.innerHTML = ({ home: viewHome, log: viewLog, reports: viewReports, maint: viewMaint, todos: viewTodos }[tab] || viewHome)();
+}
+
+function periodBar() {
+  return `<div class="seg periods" data-act="period">${PERIODS.map(p => `<button data-p="${p.k}" class="${p.k === period ? 'on' : ''}">${p.t}</button>`).join('')}</div>`;
+}
+
+/* ---------- welcome ---------- */
+function viewWelcome() {
+  return `<div class="card welcome">
+    <div class="logo">${ICON.fuel}</div>
+    <h1>أهلاً بيك في دفتر البنزين</h1>
+    <p>ضيف عربيتك وسجّل كل تفويلة، والتطبيق هيحسبلك الاستهلاك وتكلفة الكيلو ومواعيد الصيانة. بياناتك بتتخزن على موبايلك بس.</p>
+    <button class="btn pri" data-act="newCar">+ ضيف عربيتك</button>
+    <label class="btn">عندي نسخة احتياطية، رجّعها<input type="file" accept=".json,application/json" hidden data-act="import"></label>
+    <button class="btn" data-act="sync">بياناتي على GitHub، اربطها</button>
+  </div>`;
+}
+
+/* ---------- home ---------- */
+function viewHome() {
+  const c = car(), s = summary(), rem = reminders().filter(r => r.st !== 'good');
+  const recent = [...mine(fills).map(f => ({ ...f, t: 'f' })), ...mine(services).map(x => ({ ...x, t: 's' }))]
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.odo - a.odo)).slice(0, 4);
+  const { seg } = fillStats();
+  return `
+  ${rem.slice(0, 2).map(r => `<button class="alert ${r.st}" data-act="tab" data-t="maint">${ICON.bell}<span><b>${esc(r.name)}</b> ${remText(r)}</span></button>`).join('')}
+  ${periodBar()}
+  <div class="card hero">
+    <div class="lbl">متوسط الاستهلاك</div>
+    ${gauge(s.per100, c)}
+    <div style="text-align:center;min-height:26px">${s.per100 == null
+      ? `<span class="small" style="opacity:.8">محتاج تفويلتين فُل تانك على الأقل في الفترة دي.</span>`
+      : `<span class="pill ${s.rating}-h">${RATE_T[s.rating]} · <span class="num">${nf(s.kmpl, 1)}</span> كم لكل لتر</span>`}</div>
+    <div class="row">
+      <div>تكلفة الكيلو<b><span class="num">${s.perKm == null ? '—' : nf(s.perKm, 2)}</span> ج</b></div>
+      <div>سعر اللتر<b><span class="num">${money(c.price)}</span> ج</b></div>
+      <div>اتصرف<b><span class="num">${money(s.total)}</span> ج</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>أرقام الفترة</h2>
+    <div class="stats">
+      <div class="stat"><div class="k">إجمالي المصروف</div><div class="v num">${money(s.total)}<small>ج</small></div>
+        <div class="split"><span><i class="dot" style="background:var(--fuel)"></i>${money(s.fuel)}</span><span><i class="dot" style="background:var(--svc)"></i>${money(s.svc)}</span></div></div>
+      <div class="stat"><div class="k">المسافة</div><div class="v"><span class="num">${nf(s.dist)}</span><small>كم</small></div>
+        <div class="split">${s.days ? `<span class="num">${nf(s.dist / s.days)}</span> كم في اليوم` : ''}</div></div>
+      <div class="stat"><div class="k">متوسط الشهر</div><div class="v"><span class="num">${money(s.perMonth)}</span><small>ج</small></div>
+        <div class="split">بنزين <span class="num">${money(s.fuelMonth)}</span></div></div>
+      <div class="stat"><div class="k">اللترات</div><div class="v"><span class="num">${nf(s.lit, 1)}</span><small>لتر</small></div>
+        <div class="split"><span class="num">${s.count}</span> تفويلة</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>آخر حاجات <button class="link sub" data-act="tab" data-t="log">السجل كله</button></h2>
+    ${recent.length ? `<div class="list">${recent.map(x => x.t === 'f' ? fillRow(x, seg.get(x.id)) : svcRow(x)).join('')}</div>`
+      : `<div class="empty">لسه مفيش حاجة متسجلة. دوس على <b>+</b> وسجّل أول تفويلة.</div>`}
+  </div>`;
+}
+
+// Speedometer: 240° sweep from bottom-left (low) to bottom-right (high); zones follow the car's own good/bad limits.
+function gauge(v, c) {
+  const cx = 120, cy = 112, R = 92, A0 = 150, SW = 240;
+  const max = Math.ceil(Math.max(c.bad * 1.5, (v || 0) * 1.1) / 2) * 2;
+  const ang = x => A0 + Math.min(1, Math.max(0, x / max)) * SW;
+  const pt = (a, r) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  const arc = (a1, a2, r) => { const [x1, y1] = pt(a1, r), [x2, y2] = pt(a2, r); return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}` };
+  const zones = [[0, c.good, 'var(--good)'], [c.good, c.bad, 'var(--warn)'], [c.bad, max, 'var(--bad)']];
+  let ticks = '';
+  for (let i = 0; i <= max; i++) {
+    const a = ang(i), major = i % 2 === 0, [x1, y1] = pt(a, R - 14), [x2, y2] = pt(a, R - (major ? 24 : 19));
+    ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,${major ? .75 : .35})" stroke-width="${major ? 2 : 1.2}"/>`;
+    if (major) { const [tx, ty] = pt(a, R - 35); ticks += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" text-anchor="middle">${i}</text>` }
+  }
+  const target = v == null ? A0 : ang(v);
+  requestAnimationFrame(() => requestAnimationFrame(() => { const n = document.getElementById('needle'); if (n) n.style.transform = `rotate(${target}deg)` }));
+  return `<svg class="gauge" viewBox="0 0 240 200" role="img" aria-label="${v == null ? 'مفيش بيانات' : nf(v, 1) + ' لتر لكل 100 كم'}">
+    <path d="${arc(A0, A0 + SW, R)}" stroke="rgba(255,255,255,.1)" stroke-width="12" fill="none"/>
+    ${zones.map(([a, b, col]) => `<path d="${arc(ang(a) + .6, ang(b) - .6, R)}" stroke="${col}" stroke-width="12" fill="none" stroke-linecap="butt"/>`).join('')}
+    ${ticks}
+    <g id="needle" style="transform:rotate(${A0}deg)">
+      <path d="M${cx - 12} ${cy - 3.5}L${cx + R - 22} ${cy - .8}L${cx + R - 22} ${cy + .8}L${cx - 12} ${cy + 3.5}Z" fill="${v == null ? 'rgba(255,255,255,.35)' : 'var(--acc)'}"/>
+    </g>
+    <circle cx="${cx}" cy="${cy}" r="10" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="4" fill="var(--brand)"/>
+    <text class="g-val" x="${cx}" y="${cy + 50}" text-anchor="middle">${v == null ? '—' : nf(v, 1)}</text>
+    <text class="g-unit" x="${cx}" y="${cy + 70}" text-anchor="middle">لتر / 100 كم</text>
+  </svg>`;
+}
+
+function remText(r) {
+  const parts = [];
+  if (r.kmLeft != null) parts.push(r.kmLeft <= 0 ? `فات ميعادها بـ <span class="num">${nf(-r.kmLeft)}</span> كم` : `باقي <span class="num">${nf(r.kmLeft)}</span> كم`);
+  if (r.moLeft != null) {
+    const d = Math.round(r.moLeft * 30.44);
+    parts.push(d <= 0 ? `متأخرة <span class="num">${-d}</span> يوم` : d < 60 ? `باقي <span class="num">${d}</span> يوم` : `باقي <span class="num">${nf(r.moLeft)}</span> شهر`);
+  }
+  return parts.join(' · ') || 'من غير ميعاد';
+}
+
+function fillRow(f, sg) {
+  const st = sg ? rate(sg.per100) : null;
+  return `<button class="item" data-act="editFill" data-id="${f.id}">
+    <span class="ic fuel">${ICON.fuel}</span>
+    <span class="body"><span class="t">${fmtDate(f.date)} · <span class="num">${nf(liters(f), 1)}</span> لتر${f.full ? '' : ' <span class="mute small">(جزئي)</span>'}</span>
+      <span class="s"><span class="num">${nf(f.odo)}</span> كم${sg ? ` · <span class="num">${nf(sg.km)}</span> كم من آخر فُل` : ''}</span></span>
+    <span class="end"><b class="num">${money(f.money)} ج</b>${sg ? `<span class="pill ${st}"><span class="num">${nf(sg.per100, 1)}</span></span>` : ''}</span>
+  </button>`;
+}
+
+function svcRow(s) {
+  return `<button class="item" data-act="editSvc" data-id="${s.id}">
+    <span class="ic svc">${ICON.svc}</span>
+    <span class="body"><span class="t">${esc(s.name || 'صيانة')}${s.kind === 'acc' ? ' <span class="mute small">(كماليات)</span>' : ''}</span>
+      <span class="s">${fmtDate(s.date)} · <span class="num">${nf(s.odo)}</span> كم${s.notes ? ' · ' + esc(s.notes) : ''}</span></span>
+    <span class="end"><b class="num">${money((s.parts || 0) + (s.labor || 0))} ج</b>${s.labor ? `<span class="s">مصنعية <span class="num">${money(s.labor)}</span></span>` : ''}</span>
+  </button>`;
+}
+
+/* ---------- log ---------- */
+function viewLog() {
+  const { seg } = fillStats();
+  let rows = [];
+  if (logFilter !== 'svc') rows.push(...mine(fills).map(f => ({ ...f, t: 'f' })));
+  if (logFilter !== 'fuel') rows.push(...mine(services).map(s => ({ ...s, t: 's' })));
+  rows.sort((a, b) => b.date.localeCompare(a.date) || b.odo - a.odo);
+  const groups = new Map();
+  rows.forEach(r => { const k = r.date.slice(0, 7); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r) });
+  return `
+  <div class="seg periods" data-act="logFilter">
+    ${[['all', 'الكل'], ['fuel', 'البنزين'], ['svc', 'الصيانة']].map(([k, t]) => `<button data-p="${k}" class="${logFilter === k ? 'on' : ''}">${t}</button>`).join('')}
+  </div>
+  <div class="card">
+    ${rows.length ? [...groups].map(([k, list]) => {
+      const sum = list.reduce((a, r) => a + (r.t === 'f' ? r.money : (r.parts || 0) + (r.labor || 0)), 0);
+      return `<div class="month-h"><span>${fmtMonth(k)}</span><span class="num">${money(sum)} ج</span></div>
+        <div class="list">${list.map(r => r.t === 'f' ? fillRow(r, seg.get(r.id)) : svcRow(r)).join('')}</div>`;
+    }).join('') : `<div class="empty">دوس على <b>+</b> تحت عشان تسجّل أول تفويلة.</div>`}
+  </div>
+  <p class="hint" style="padding:0 4px">الاستهلاك بيتحسب من فُل تانك لفُل تانك. لو فوّلت جزء من التانك شيل علامة «فُل تانك»، واللترات بتاعتها هتتحسب مع الفُل اللي بعدها.</p>`;
+}
+
+/* ---------- reports ---------- */
+function viewReports() {
+  const c = car(), { seg } = fillStats(), from = periodStart();
+  const pts = mine(fills).filter(f => f.date >= from && seg.has(f.id)).sort((a, b) => a.odo - b.odo).slice(-24)
+    .map(f => ({ f, ...seg.get(f.id) }));
+  const months = monthly(12);
+  const svcBy = new Map();
+  mine(services).filter(s => s.date >= from).forEach(s => {
+    const k = (s.name || 'تانية').trim(); svcBy.set(k, (svcBy.get(k) || 0) + (s.parts || 0) + (s.labor || 0));
+  });
+  const svcList = [...svcBy].sort((a, b) => b[1] - a[1]).slice(0, 8), svcMax = svcList.length ? svcList[0][1] : 0;
+  const sel = chartSel != null && pts[chartSel];
+  return `
+  ${periodBar()}
+  <div class="card">
+    <h2>استهلاك كل تفويلة <span class="sub">لتر / 100 كم</span></h2>
+    ${pts.length ? barChart(pts.map(p => ({ v: p.per100, c: `var(--${rate(p.per100)})`, l: fmtDate(p.f.date).split(' ')[0] })), { lines: [c.good, c.bad], sel: chartSel, act: 'pickBar', dec: 1 })
+      + (sel ? `<div class="tip">${fmtDate(sel.f.date)}: <b class="num">${nf(sel.per100, 1)}</b> لتر/100 · <span class="num">${nf(sel.km)}</span> كم · <span class="num">${nf(sel.l, 1)}</span> لتر · <span class="num">${nf(sel.perKm, 2)}</span> ج للكيلو</div>`
+        : `<p class="hint" style="margin-top:8px">دوس على أي عمود عشان تشوف تفاصيله. الخطوط المتقطعة هي حد «كويس» و«عالي».</p>`)
+      : `<div class="empty">محتاج تفويلتين فُل تانك على الأقل.</div>`}
+  </div>
+  <div class="card">
+    <h2>المصروف الشهري</h2>
+    ${months.some(m => m.fuel || m.svc) ? stackChart(months) + `<div class="legend"><span><i class="dot" style="background:var(--fuel)"></i>بنزين</span><span><i class="dot" style="background:var(--svc)"></i>صيانة</span></div>`
+      : `<div class="empty">لسه مفيش مصاريف.</div>`}
+  </div>
+  <div class="card">
+    <h2>فلوس الصيانة راحت فين</h2>
+    ${svcList.length ? svcList.map(([n, v]) => `<div class="hbar"><span>${esc(n)}</span><span class="bar"><i style="width:${v / svcMax * 100}%"></i></span><b class="num">${money(v)}</b></div>`).join('')
+      : `<div class="empty">مفيش صيانة في الفترة دي.</div>`}
+  </div>
+  ${cars.length > 1 ? compareCard() : ''}`;
+}
+
+function compareCard() {
+  const keep = current, rows = cars.map(c => { current = c.id; const s = summary(); return { c, s } });
+  current = keep;
+  const best = (k, low = true) => { const v = rows.map(r => r.s[k]).filter(x => x != null); return v.length ? (low ? Math.min(...v) : Math.max(...v)) : null };
+  const b1 = best('per100'), b2 = best('perKm');
+  return `<div class="card"><h2>مقارنة العربيات <span class="sub">نفس الفترة</span></h2>
+    <div class="list">${rows.map(({ c, s }) => `<div class="item"><span class="ic odo">${carLogo(c)}</span>
+      <span class="body"><span class="t">${esc(c.name)}</span><span class="s">صرف <span class="num">${money(s.total)}</span> ج · <span class="num">${nf(s.dist)}</span> كم</span></span>
+      <span class="end"><b class="num" style="${s.per100 === b1 ? 'color:var(--good)' : ''}">${nf(s.per100, 1)} ل</b>
+      <span class="s num" style="${s.perKm === b2 ? 'color:var(--good)' : ''}">${s.perKm == null ? '—' : nf(s.perKm, 2)} ج/كم</span></span></div>`).join('')}</div></div>`;
+}
+
+function barChart(data, { lines = [], sel = null, act = '', dec = 0 }) {
+  const W = 320, H = 150, P = 22, max = Math.max(...data.map(d => d.v), ...lines) * 1.1, n = data.length;
+  const bw = (W - P) / n, y = v => H - 16 - (v / max) * (H - 26);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    ${lines.map(l => `<line class="grid" x1="0" x2="${W - P}" y1="${y(l)}" y2="${y(l)}" stroke-dasharray="4 4"/><text x="${W - P + 3}" y="${y(l) + 3}">${l}</text>`).join('')}
+    <line class="grid" x1="0" x2="${W - P}" y1="${H - 16}" y2="${H - 16}"/>
+    ${data.map((d, i) => {
+      const x = W - P - (i + 1) * bw + bw * .18, h = H - 16 - y(d.v);
+      return `<rect data-act="${act}" data-i="${i}" x="${x}" y="${y(d.v)}" width="${bw * .64}" height="${Math.max(2, h)}" rx="${Math.min(4, bw * .2)}" fill="${d.c}" class="${sel != null && sel !== i ? 'dim' : ''}"/>
+        ${n <= 14 ? `<text x="${x + bw * .32}" y="${H - 3}" text-anchor="middle">${d.l}</text>` : ''}`;
+    }).join('')}
+  </svg>`;
+}
+
+function stackChart(months) {
+  const W = 320, H = 160, max = Math.max(...months.map(m => m.fuel + m.svc)) * 1.12 || 1, n = months.length, bw = W / n;
+  const y = v => (v / max) * (H - 30);
+  const sel = chartSel != null && chartSel >= 100 ? chartSel - 100 : null;
+  const m = sel != null ? months[sel] : null;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    <line class="grid" x1="0" x2="${W}" y1="${H - 16}" y2="${H - 16}"/>
+    ${months.map((mo, i) => {
+      const x = W - (i + 1) * bw + bw * .2, w = bw * .6, hf = y(mo.fuel), hs = y(mo.svc), dim = sel != null && sel !== i ? 'dim' : '';
+      return `<g data-act="pickMonth" data-i="${i}"><rect data-act="pickMonth" data-i="${i}" x="${x}" y="${H - 16 - hf}" width="${w}" height="${hf}" fill="var(--fuel)" class="${dim}"/>
+        <rect data-act="pickMonth" data-i="${i}" x="${x}" y="${H - 16 - hf - hs}" width="${w}" height="${hs}" fill="var(--svc)" class="${dim}"/></g>
+        <text x="${x + w / 2}" y="${H - 3}" text-anchor="middle" style="font-size:${n > 8 ? 7.5 : 9}px">${MONTHS[mo.m.getMonth()]}</text>`;
+    }).join('')}
+  </svg>${m ? `<div class="tip">${fmtMonth(m.key)}: <b class="num">${money(m.fuel + m.svc)}</b> ج · بنزين <span class="num">${money(m.fuel)}</span> · صيانة <span class="num">${money(m.svc)}</span></div>` : ''}`;
+}
+
+/* ---------- maintenance ---------- */
+function viewMaint() {
+  const rem = reminders(), sv = mine(services).sort((a, b) => b.date.localeCompare(a.date));
+  const total = sv.reduce((a, s) => a + (s.parts || 0) + (s.labor || 0), 0);
+  return `
+  <div class="card">
+    <h2>مواعيد جاية <button class="link sub" data-act="newRem">+ تذكير</button></h2>
+    ${rem.length ? rem.map(r => `<button class="rem" style="display:block;width:100%;text-align:start" data-act="editRem" data-id="${r.id}">
+      <div class="h"><b>${esc(r.name)}</b><span class="pill ${r.st}">${r.st === 'bad' ? 'فات ميعادها' : r.st === 'warn' ? 'قرّبت' : 'تمام'}</span></div>
+      <div class="prog"><i class="${r.st}" style="width:${r.frac * 100}%"></i></div>
+      <div class="s small mute">${remText(r)}${r.every ? ` · كل <span class="num">${nf(r.every)}</span> كم` : ''}${r.months ? ` · كل <span class="num">${r.months}</span> شهر` : ''}</div>
+    </button>`).join('') : `<div class="empty">اعمل تذكير للزيت والفلاتر والتيل، والتطبيق هينبّهك قبل ميعادها.</div>`}
+  </div>
+  <div class="row-btns" style="margin-bottom:14px">
+    <button class="btn pri" data-act="newSvc">+ سجّل صيانة</button>
+    <button class="btn" data-act="newOdo">${ICON.odo} حدّث العداد</button>
+  </div>
+  <div class="card">
+    <h2>اللي اتعمل <span class="sub">الإجمالي <span class="num">${money(total)}</span> ج</span></h2>
+    ${sv.length ? `<div class="list">${sv.map(svcRow).join('')}</div>` : `<div class="empty">سجّل الصيانات اللي بتعملها بالمبلغ والمصنعية والملحوظات.</div>`}
+  </div>`;
+}
+
+/* ---------- todos ---------- */
+let todoView = localStorage.getItem('tdView') || 'list';
+function viewTodos() {
+  const ts = mine(todos), open = ts.filter(t => !t.done).sort((a, b) => (b.next - a.next) || (a.ord || 0) - (b.ord || 0)), done = ts.filter(t => t.done);
+  const cost = open.reduce((a, t) => a + (t.cost || 0), 0);
+  let body;
+  if (todoView === 'place') {
+    const g = new Map(); open.forEach(t => { const k = t.place || 'من غير مكان'; if (!g.has(k)) g.set(k, []); g.get(k).push(t) });
+    body = [...g].map(([k, l]) => `<div class="month-h"><span>${esc(k)}</span><span class="num">${money(l.reduce((a, t) => a + (t.cost || 0), 0))} ج</span></div>${l.map(todoRow).join('')}`).join('');
+  } else body = open.map(todoRow).join('');
+  return `
+  <div class="seg periods" data-act="todoView">
+    <button data-p="list" class="${todoView === 'list' ? 'on' : ''}">القايمة</button>
+    <button data-p="place" class="${todoView === 'place' ? 'on' : ''}">حسب الورشة</button>
+  </div>
+  <div class="card">
+    <h2>محتاج يتعمل <span class="sub">${open.length ? `تقريباً <span class="num">${money(cost)}</span> ج` : ''}</span></h2>
+    ${open.length ? body : `<div class="empty">اكتب الحاجات اللي محتاج تعملها في العربية عشان متنساهاش.</div>`}
+    <button class="btn" style="margin-top:12px" data-act="newTodo">+ مهمة جديدة</button>
+  </div>
+  ${done.length ? `<div class="card"><h2>خلصت <span class="sub num">${done.length}</span></h2>${done.sort((a, b) => (b.doneDate || '').localeCompare(a.doneDate || '')).slice(0, 15).map(todoRow).join('')}</div>` : ''}`;
+}
+
+function todoRow(t) {
+  return `<div class="todo ${t.done ? 'done' : ''}">
+    <button class="chk ${t.done ? 'on' : ''}" data-act="toggleTodo" data-id="${t.id}" aria-label="خلصت">${t.done ? ICON.check : ''}</button>
+    <button class="body" data-act="editTodo" data-id="${t.id}"><div class="t">${esc(t.name)}</div>
+      <div class="s small mute">${[t.next && !t.done ? '<span class="star">الزيارة الجاية</span>' : '', t.place ? esc(t.place) : '', t.cost ? `<span class="num">${money(t.cost)}</span> ج` : '', t.done && t.doneDate ? fmtDate(t.doneDate) : ''].filter(Boolean).join(' · ')}</div></button>
+  </div>`;
+}
+
+/* ---------- event delegation ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  const segBtn = e.target.closest('[data-p]');
+  switch (a) {
+    case 'period': if (segBtn) { period = segBtn.dataset.p; ls('period', period); chartSel = null; render() } break;
+    case 'logFilter': if (segBtn) { logFilter = segBtn.dataset.p; render() } break;
+    case 'todoView': if (segBtn) { todoView = segBtn.dataset.p; ls('tdView', todoView); render() } break;
+    case 'tab': setTab(el.dataset.t); break;
+    case 'pickBar': chartSel = chartSel === +el.dataset.i ? null : +el.dataset.i; render(); break;
+    case 'pickMonth': chartSel = chartSel === 100 + +el.dataset.i ? null : 100 + +el.dataset.i; render(); break;
+    case 'toggleTodo': {
+      const t = todos.find(x => x.id === id); t.done = !t.done; t.doneDate = t.done ? today() : ''; t.u = Date.now(); save(); render();
+      if (t.done) toast('برافو، خلصت'); break;
+    }
+    default: if (typeof ACTIONS !== 'undefined' && ACTIONS[a]) ACTIONS[a](id, el, e);
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-act="import"]') && e.target.files[0]) { importBackup(e.target.files[0]); e.target.value = ''; closeSheet() }
+});
