@@ -4,7 +4,7 @@ const LANG = localStorage.getItem('lang') === 'en' ? 'en' : 'ar', EN = LANG === 
 const T = (ar, en) => EN ? en : ar;
 document.documentElement.lang = LANG;
 document.documentElement.dir = EN ? 'ltr' : 'rtl';
-document.title = T('دفتر البنزين', 'Fuel Log');
+document.title = 'Petrol';
 
 let cars = [], fills = [], services = [], todos = [];
 let meta = { seeded: [], dels: {}, lastBackup: null, snooze: null, sync: null };

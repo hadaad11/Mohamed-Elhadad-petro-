@@ -248,8 +248,11 @@ function addMenu() {
 
 /* ---------- theme ---------- */
 const ACCENTS = ['#e8871e', '#1f9d6b', '#3a7bd5', '#d64545', '#8b5cf6', '#0ea5a4'];
+const STYLES = [['base', T('الأساسي', 'Basic')], ['soft', T('ناعم', 'Soft')], ['glass', T('زجاجي', 'Glass')], ['bold', T('عريض', 'Bold')], ['compact', T('مضغوط', 'Compact')]];
 function applyTheme() {
   const th = localStorage.getItem('theme') || 'auto', acc = localStorage.getItem('accent') || ACCENTS[0];
+  const st = localStorage.getItem('style') || 'base';
+  if (st === 'base') document.documentElement.removeAttribute('data-style'); else document.documentElement.dataset.style = st;
   if (th === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = th;
   document.documentElement.style.setProperty('--acc', acc);
 }
@@ -263,6 +266,8 @@ function settings() {
   <div class="seg" id="lang"><button data-lang="ar" class="${EN ? '' : 'on'}">العربية</button><button data-lang="en" class="${EN ? 'on' : ''}">English</button></div>
   <div class="set-h">${T('المظهر', 'Appearance')}</div>
   <div class="seg" id="th">${[['auto', T('زي الموبايل', 'System')], ['light', T('فاتح', 'Light')], ['dark', T('داكن', 'Dark')]].map(([k, t]) => `<button data-th="${k}" class="${th === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <div class="set-h">${T('التصميم', 'Style')}</div>
+  <div class="styles">${STYLES.map(([k, t]) => `<button data-sty="${k}" class="sp-${k} ${(localStorage.getItem('style') || 'base') === k ? 'on' : ''}"><i></i>${t}</button>`).join('')}</div>
   <div class="set-h">${T('اللون', 'Colour')}</div>
   <div class="swatches" id="sw">${ACCENTS.map(a => `<button data-c="${a}" class="${a === acc ? 'on' : ''}" style="background:${a}" aria-label="${a}"></button>`).join('')}</div>
   <div class="set-h">${T('العربيات', 'Cars')}</div>
@@ -276,8 +281,9 @@ function settings() {
     <label class="btn">${T('رجّع من نسخة', 'Restore')}<input type="file" accept=".json,application/json" hidden data-act="import"></label></div>`, root => {
     renderSyncState();
     root.onclick = e => {
-      const lg = e.target.closest('[data-lang]'), t = e.target.closest('[data-th]'), s = e.target.closest('[data-c]'), ed = e.target.closest('[data-edit]');
+      const lg = e.target.closest('[data-lang]'), t = e.target.closest('[data-th]'), s = e.target.closest('[data-c]'), ed = e.target.closest('[data-edit]'), sy = e.target.closest('[data-sty]');
       if (lg) { if (lg.dataset.lang !== LANG) { ls('lang', lg.dataset.lang); location.reload() } }
+      else if (sy) { ls('style', sy.dataset.sty); applyTheme(); render(); root.querySelectorAll('[data-sty]').forEach(b => b.classList.toggle('on', b === sy)) }
       else if (t) { ls('theme', t.dataset.th); applyTheme(); root.querySelectorAll('[data-th]').forEach(b => b.classList.toggle('on', b === t)) }
       else if (s) { ls('accent', s.dataset.c); applyTheme(); root.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b === s)) }
       else if (ed) carForm(ed.dataset.edit);

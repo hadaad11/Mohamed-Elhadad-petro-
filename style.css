@@ -197,5 +197,82 @@ main{max-width:640px;margin:0 auto;padding:14px 16px}
 .welcome{text-align:center;padding:28px 18px}
 .welcome .logo{width:72px;height:72px;border-radius:22px;background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;display:grid;place-items:center;margin:0 auto 14px}
 .welcome .logo svg{width:36px;height:36px}
+
+/* ---------- design styles ---------- */
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.styles button{border:2px solid var(--line);border-radius:14px;padding:8px;background:var(--card2);font-size:12.5px;font-weight:600;display:flex;flex-direction:column;gap:6px;align-items:center}
+.styles button.on{border-color:var(--acc)}
+.styles i{display:block;width:100%;height:34px;border-radius:9px}
+.sp-base i{background:linear-gradient(var(--card),var(--card)) padding-box;box-shadow:var(--sh);border:1px solid var(--line)}
+.sp-soft i{background:color-mix(in srgb,var(--acc) 14%,var(--card));border-radius:16px}
+.sp-glass i{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 40%,transparent),color-mix(in srgb,var(--brand2) 50%,transparent));border:1px solid rgba(255,255,255,.5)}
+.sp-bold i{background:var(--card);border:3px solid var(--ink);border-radius:6px}
+.sp-compact i{background:repeating-linear-gradient(var(--card) 0 7px,var(--line) 7px 9px);border-radius:6px}
+
+/* Soft: rounder, borderless, tinted surfaces */
+:root[data-style="soft"]{--r:26px;--sh:none;--card2:color-mix(in srgb,var(--acc) 7%,var(--card))}
+:root[data-style="soft"] body{background:color-mix(in srgb,var(--acc) 5%,var(--bg))}
+:root[data-style="soft"] .top{margin:10px 12px 0;border-radius:24px;top:10px}
+:root[data-style="soft"] .stat,:root[data-style="soft"] .seg,:root[data-style="soft"] .btn{border-radius:20px}
+:root[data-style="soft"] .item .ic,:root[data-style="soft"] .car-ico,:root[data-style="soft"] .icon-btn{border-radius:50%}
+:root[data-style="soft"] .btn{border-color:transparent}
+:root[data-style="soft"] .tabs{margin:0 12px 10px;border-radius:24px;border:0;box-shadow:0 6px 24px rgba(16,40,52,.12);inset-inline:0;bottom:var(--safe-b);padding-bottom:6px}
+:root[data-style="soft"] .fab{border-radius:50%;bottom:calc(88px + var(--safe-b))}
+
+/* Glass: frosted translucent cards over a colour wash */
+:root[data-style="glass"] body{background:
+  radial-gradient(55vmax 55vmax at 100% 10%,color-mix(in srgb,var(--acc) 75%,transparent),transparent 70%),
+  radial-gradient(65vmax 65vmax at 0 90%,color-mix(in srgb,var(--brand2) 85%,transparent),transparent 70%),
+  radial-gradient(40vmax 40vmax at 30% 45%,color-mix(in srgb,#8b5cf6 40%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+:root[data-style="glass"] .card:not(.hero),:root[data-style="glass"] .tabs,:root[data-style="glass"] .sheet,:root[data-style="glass"] .seg{
+  background:color-mix(in srgb,var(--card) 50%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid color-mix(in srgb,#fff 35%,transparent)}
+:root[data-style="glass"] .stat,:root[data-style="glass"] .btn:not(.pri){background:color-mix(in srgb,var(--card) 45%,transparent);border-color:color-mix(in srgb,#fff 25%,transparent)}
+:root[data-style="glass"] .top{background:color-mix(in srgb,var(--brand) 72%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+:root[data-style="glass"] .hero{background:linear-gradient(160deg,color-mix(in srgb,var(--brand2) 85%,transparent),color-mix(in srgb,var(--brand) 92%,transparent));border:1px solid rgba(255,255,255,.18)}
+
+/* Bold: big type, heavy outlines, flat high contrast */
+:root[data-style="bold"]{--r:10px;--sh:none}
+:root[data-style="bold"] body{font-size:16px}
+:root[data-style="bold"] .card{border:2.5px solid var(--ink)}
+:root[data-style="bold"] .card.hero{border-color:var(--brand)}
+:root[data-style="bold"] .card h2{font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+:root[data-style="bold"] .stat{border:2px solid var(--line);border-radius:8px}
+:root[data-style="bold"] .stat .v{font-size:26px}
+:root[data-style="bold"] .item .t{font-size:16px;font-weight:700}
+:root[data-style="bold"] .btn{border-width:2.5px;border-color:var(--ink);border-radius:10px;font-weight:700}
+:root[data-style="bold"] .btn.pri{border-color:var(--ink)}
+:root[data-style="bold"] .seg{border:2px solid var(--ink);border-radius:10px}
+:root[data-style="bold"] .seg button{border-radius:6px}
+:root[data-style="bold"] .seg button.on{background:var(--ink);color:var(--card);box-shadow:none}
+:root[data-style="bold"] .tabs{border-top:2.5px solid var(--ink)}
+:root[data-style="bold"] .tabs button{font-size:12px;font-weight:600}
+:root[data-style="bold"] .fab{border:2.5px solid var(--ink);border-radius:12px;box-shadow:4px 4px 0 var(--ink)}
+:root[data-style="bold"] .gauge .g-val{font-size:46px}
+
+/* Compact: tighter spacing to fit more on screen */
+:root[data-style="compact"]{--r:12px}
+:root[data-style="compact"] body{font-size:14px}
+:root[data-style="compact"] main{padding:10px 12px}
+:root[data-style="compact"] .top{padding-block:8px}
+:root[data-style="compact"] .car-ico,:root[data-style="compact"] .icon-btn{height:34px}
+:root[data-style="compact"] .icon-btn{width:34px}
+:root[data-style="compact"] .car-pick b{font-size:16px}
+:root[data-style="compact"] .card{padding:12px;margin-bottom:10px}
+:root[data-style="compact"] .card h2{font-size:14px;margin-bottom:8px}
+:root[data-style="compact"] .hero{padding:12px}
+:root[data-style="compact"] .gauge{max-width:220px}
+:root[data-style="compact"] .stats{gap:7px}
+:root[data-style="compact"] .stat{padding:8px 10px}
+:root[data-style="compact"] .stat .v{font-size:17px}
+:root[data-style="compact"] .item{padding:7px 0;gap:10px}
+:root[data-style="compact"] .item .ic{width:30px;height:30px;border-radius:9px}
+:root[data-style="compact"] .item .t{font-size:13.5px}
+:root[data-style="compact"] .periods{margin-bottom:10px}
+:root[data-style="compact"] .seg button{padding:5px 8px;font-size:12px}
+:root[data-style="compact"] .btn{padding:10px}
+:root[data-style="compact"] .tabs{padding-top:3px}
+:root[data-style="compact"] .tabs svg{width:19px;height:19px}
+:root[data-style="compact"] .fab{width:50px;height:50px;bottom:calc(66px + var(--safe-b))}
 .welcome h1{font-size:22px;margin:0 0 8px}
 .welcome p{color:var(--mute);margin:0 0 20px}

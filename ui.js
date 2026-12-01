@@ -50,7 +50,7 @@ $('#fab').setAttribute('aria-label', T('إضافة', 'Add'));
 function render() {
   const c = car();
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('#carName').textContent = c ? c.name : T('دفتر البنزين', 'Fuel Log');
+  $('#carName').textContent = c ? c.name : 'Petrol';
   $('#carIco').innerHTML = carLogo(c);
   const d = new Date(), day = EN ? `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
   $('#carOdo').innerHTML = c ? `${n_(currentOdo(c))} ${KM} · ${day}` : day;
@@ -70,7 +70,7 @@ function periodBar() {
 function viewWelcome() {
   return `<div class="card welcome">
     <div class="logo">${ICON.fuel}</div>
-    <h1>${T('أهلاً بيك في دفتر البنزين', 'Welcome to Fuel Log')}</h1>
+    <h1>${T('أهلاً بيك في', 'Welcome to')} <span dir="ltr">Petrol</span></h1>
     <p>${T('ضيف عربيتك وسجّل كل تفويلة، والتطبيق هيحسبلك الاستهلاك وتكلفة الكيلو ومواعيد الصيانة. بياناتك بتتخزن على موبايلك بس.',
       'Add your car and log every fill-up. The app works out fuel economy, cost per km and service dates. Your data stays on this phone only.')}</p>
     <button class="btn pri" data-act="newCar">${T('+ ضيف عربيتك', '+ Add your car')}</button>
